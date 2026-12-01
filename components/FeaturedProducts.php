@@ -9,58 +9,44 @@
 
         <div class="row g-4">
             <?php
+            $featuredIds = [5, 3, 16, 29];
+            $placeholders = implode(',', array_fill(0, count($featuredIds), '?'));
+            $stmt = $pdo->prepare("SELECT id, name, price, discount_price, stock, image FROM products WHERE id IN ($placeholders) ORDER BY FIELD(id, $placeholders)");
+            $stmt->execute(array_merge($featuredIds, $featuredIds));
+            $featuredItems = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-            $featuredItems = [
-                [
-                    'id' => 83,
-                    'name' => 'Hublot Geneve',
-                    'price' => 15500.00,
-                    'image' => 'assets/images/featured products/Hublot geneve.jpg',
-                    'link' => 'watches.php'
-                ],
-                [
-                    'id' => 81,
-                    'name' => 'Cartier Baignoire',
-                    'price' => 12300.00,
-                    'image' => 'assets/images/featured products/cartier Baignoreire.jpg',
-                    'link' => 'watches.php'
-                ],
-                [
-                    'id' => 108,
-                    'name' => 'Chanel Chance',
-                    'price' => 145.00,
-                    'image' => 'assets/images/featured products/chanel chance.jpg',
-                    'link' => 'perfumes.php'
-                ],
-                [
-                    'id' => 121,
-                    'name' => 'YSL Libre',
-                    'price' => 160.00,
-                    'image' => 'assets/images/featured products/ysl libre.jpg',
-                    'link' => 'perfumes.php'
-                ]
-            ];
-            foreach ($featuredItems as $item): ?>
+            if (empty($featuredItems)) {
+                $featuredItems = $pdo->query("SELECT id, name, price, discount_price, stock, image FROM products WHERE stock > 0 ORDER BY id ASC LIMIT 4")->fetchAll(PDO::FETCH_ASSOC);
+            }
+
+            foreach ($featuredItems as $item):
+                $displayPrice = (!empty($item['discount_price']) && $item['discount_price'] > 0) ? $item['discount_price'] : $item['price'];
+                $productLink = 'product-details.php?id=' . (int)$item['id'];
+            ?>
             <div class="col-md-3">
-                <div class="card h-100 border-0 featured-product-card">
-                    <div style="background-color: #ffffff; padding: 20px; text-align: center; border-bottom: 1px solid rgba(114, 155, 168, 0.12);">
-                        <a href="<?= htmlspecialchars($item['link']) ?>" class="d-block text-decoration-none">
-                            <img src="<?= htmlspecialchars($item['image']) ?>" class="img-fluid" alt="<?= htmlspecialchars($item['name']) ?>" style="height: 220px; object-fit: contain; transition: transform 0.3s ease;">
+                <div class="card h-100 border-0 featured-product-card p-3">
+                    <div style="background-color: #ffffff; aspect-ratio: 1 / 1; border-radius: 8px; overflow: hidden;">
+                        <a href="<?= htmlspecialchars($productLink) ?>" class="d-block w-100 h-100 text-decoration-none">
+                            <img src="<?= htmlspecialchars($item['image']) ?>" alt="<?= htmlspecialchars($item['name']) ?>" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease;">
                         </a>
                     </div>
-                    <div class="card-body text-center p-3 d-flex flex-column justify-content-between">
+                    <div class="card-body text-center pt-3 pb-0 px-0 d-flex flex-column justify-content-between">
                         <div>
                             <h5 class="card-title text-truncate mb-1" style="font-family: 'Playfair Display', serif; color: #2c3e50; font-weight: 600;">
-                                <a href="<?= htmlspecialchars($item['link']) ?>" class="text-decoration-none" style="color: inherit;"><?= htmlspecialchars($item['name']) ?></a>
+                                <a href="<?= htmlspecialchars($productLink) ?>" class="text-decoration-none" style="color: inherit;"><?= htmlspecialchars($item['name']) ?></a>
                             </h5>
-                            <p class="card-text text-theme fw-bold mb-3" style="font-size: 1.15rem;">₹<?= formatIndianNumber($item['price']) ?></p>
+                            <p class="card-text text-theme fw-bold mb-3" style="font-size: 1.15rem;">₹<?= formatIndianNumber($displayPrice) ?></p>
                         </div>
-                        <form action="cart.php" method="POST" class="w-100" data-ajax="false">
+                        <?php if ((int)$item['stock'] > 0): ?>
+                        <form action="cart.php" method="POST" class="w-100">
                             <input type="hidden" name="action" value="add">
-                            <input type="hidden" name="product_id" value="<?= $item['id'] ?>">
+                            <input type="hidden" name="product_id" value="<?= (int)$item['id'] ?>">
                             <input type="hidden" name="quantity" value="1">
                             <button type="submit" class="btn btn-outline-theme w-100 rounded-pill shadow-sm" style="font-size: 0.85rem; letter-spacing: 1px;">Add to Cart</button>
                         </form>
+                        <?php else: ?>
+                        <button type="button" class="btn btn-outline-secondary w-100 rounded-pill" style="font-size: 0.85rem; letter-spacing: 1px;" disabled>Out of Stock</button>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
